@@ -1,8 +1,9 @@
+
 name: AMJAD LAUNCHER - Check and Build APK
 
 on:
   push:
-    branches: [ "main", "master" ]
+    branches: ["main", "master"]
   workflow_dispatch:
 
 permissions:
@@ -11,6 +12,7 @@ permissions:
 jobs:
   check-and-build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -19,18 +21,31 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ZIP_FILE="$(find . -maxdepth 3 -type f -iname 'AMJAD-LAUNCHER-Android-FIXED.zip' -print -quit)"
+
+          ZIP_FILE="$(find . -maxdepth 3 -type f \( \
+            -iname 'AMJAD-LAUNCHER-Android-PHASE5.zip' -o \
+            -iname 'AMJAD-LAUNCHER-Android-FIXED.zip' \
+          \) -print -quit)"
+
           if [ -z "$ZIP_FILE" ]; then
-            echo "::error::Could not find AMJAD-LAUNCHER-Android-FIXED.zip in the repository."
+            echo "::error::Could not find PHASE5 or FIXED ZIP in the repository."
+            echo "Available ZIP files:"
+            find . -maxdepth 3 -type f -iname '*.zip'
             exit 1
           fi
+
+          echo "Found project archive: $ZIP_FILE"
+
           mkdir -p extracted-project
           unzip -q "$ZIP_FILE" -d extracted-project
+
           PROJECT_DIR="$(find extracted-project -type f -name 'settings.gradle.kts' -printf '%h\n' -quit)"
+
           if [ -z "$PROJECT_DIR" ]; then
             echo "::error::No settings.gradle.kts found inside the ZIP."
             exit 1
           fi
+
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "Android project found at: $PROJECT_DIR"
 
@@ -41,7 +56,6 @@ jobs:
           java-version: '17'
           cache: gradle
 
-      # v4 no longer requests Google's removed "tools" SDK package.
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
         with:
@@ -49,7 +63,9 @@ jobs:
 
       - name: Install Android SDK packages
         run: |
-          sdkmanager --install "platforms;android-34" "build-tools;34.0.0"
+          sdkmanager --install \
+            "platforms;android-34" \
+            "build-tools;34.0.0"
 
       - name: Set up Gradle 8.5
         uses: gradle/actions/setup-gradle@v4
@@ -59,7 +75,10 @@ jobs:
       - name: Check project and build debug APK
         working-directory: ${{ env.PROJECT_DIR }}
         run: |
-          gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug --stacktrace
+          gradle --no-daemon \
+            :app:testDebugUnitTest \
+            :app:assembleDebug \
+            --stacktrace
 
       - name: Upload debug APK
         if: success()
