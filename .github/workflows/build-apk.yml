@@ -24,11 +24,12 @@ jobs:
 
           ZIP_FILE="$(find . -maxdepth 3 -type f \( \
             -iname 'AMJAD-LAUNCHER-Android-PHASE5.zip' -o \
-            -iname 'AMJAD-LAUNCHER-Android-FIXED.zip' \
+            -iname 'AMJAD-LAUNCHER-Android-FIXED.zip' -o \
+            -iname 'AMJAD-LAUNCHER-Android-PHASE5-FIXED.zip' \
           \) -print -quit)"
 
           if [ -z "$ZIP_FILE" ]; then
-            echo "::error::Could not find PHASE5 or FIXED ZIP in the repository."
+            echo "::error::Could not find an AMJAD LAUNCHER ZIP archive."
             echo "Available ZIP files:"
             find . -maxdepth 3 -type f -iname '*.zip'
             exit 1
